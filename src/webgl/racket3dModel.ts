@@ -215,6 +215,279 @@ function createBlueAuraTexture(): THREE.CanvasTexture {
   return tex;
 }
 
+function configureRepeatedTexture(
+  tex: THREE.CanvasTexture,
+  repX: number,
+  repY: number,
+  anisotropy: number,
+  isSrgb = false
+): THREE.CanvasTexture {
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(repX, repY);
+  tex.anisotropy = anisotropy;
+  tex.colorSpace = isSrgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+  return tex;
+}
+
+function createMicroBeadTexture(anisotropy: number): THREE.CanvasTexture {
+  const size = 256;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    const imgData = ctx.createImageData(size, size);
+    const data = imgData.data;
+    let seed = 1337;
+    for (let i = 0; i < size * size; i++) {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      const noise = (seed >>> 24) & 0xff;
+      const v = Math.round(118 + (noise - 128) * 0.24);
+      const p = i * 4;
+      data[p] = v;
+      data[p + 1] = v;
+      data[p + 2] = v;
+      data[p + 3] = 255;
+    }
+    ctx.putImageData(imgData, 0, 0);
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  return configureRepeatedTexture(tex, 4, 4, anisotropy, false);
+}
+
+function createKnurledGripTexture(anisotropy: number): THREE.CanvasTexture {
+  const size = 128;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    ctx.fillStyle = '#505050';
+    ctx.fillRect(0, 0, size, size);
+    const step = 16;
+    for (let y = -size; y < size * 2; y += step) {
+      for (let x = -size; x < size * 2; x += step) {
+        const grad = ctx.createRadialGradient(
+          x + step * 0.5,
+          y + step * 0.5,
+          1,
+          x + step * 0.5,
+          y + step * 0.5,
+          step * 0.52
+        );
+        grad.addColorStop(0, '#f0f0f0');
+        grad.addColorStop(0.65, '#8c8c8c');
+        grad.addColorStop(1, '#363636');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.moveTo(x + step * 0.5, y);
+        ctx.lineTo(x + step, y + step * 0.5);
+        ctx.lineTo(x + step * 0.5, y + step);
+        ctx.lineTo(x, y + step * 0.5);
+        ctx.closePath();
+        ctx.fill();
+      }
+    }
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  return configureRepeatedTexture(tex, 3, 6, anisotropy, false);
+}
+
+function createBrushedMetalTexture(anisotropy: number): THREE.CanvasTexture {
+  const size = 256;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    ctx.fillStyle = '#888888';
+    ctx.fillRect(0, 0, size, size);
+    let seed = 4242;
+    for (let y = 0; y < size; y++) {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      const lum = 105 + ((seed >>> 24) % 58);
+      ctx.fillStyle = `rgb(${lum},${lum},${lum})`;
+      ctx.fillRect(0, y, size, 1);
+    }
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  return configureRepeatedTexture(tex, 4, 2, anisotropy, false);
+}
+
+function createFrostedDiffuserTexture(anisotropy: number): THREE.CanvasTexture {
+  const size = 128;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    ctx.fillStyle = '#909090';
+    ctx.fillRect(0, 0, size, size);
+    for (let x = 0; x < size; x += 4) {
+      ctx.fillStyle = x % 8 === 0 ? '#d8d8d8' : '#727272';
+      ctx.fillRect(x, 0, 2, size);
+    }
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  return configureRepeatedTexture(tex, 2, 16, anisotropy, false);
+}
+
+function createPlinthSlateTexture(anisotropy: number): THREE.CanvasTexture {
+  const size = 512;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    ctx.fillStyle = '#cfd4de';
+    ctx.fillRect(0, 0, size, size);
+    let seed = 9001;
+    for (let i = 0; i < 6500; i++) {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      const px = (seed >>> 16) % size;
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      const py = (seed >>> 16) % size;
+      const shade = (seed & 1) === 0 ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.09)';
+      ctx.fillStyle = shade;
+      ctx.fillRect(px, py, 2, 2);
+    }
+    ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+    ctx.lineWidth = 1.5;
+    for (let r = 36; r < size * 0.48; r += 28) {
+      ctx.beginPath();
+      ctx.arc(size / 2, size / 2, r, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.anisotropy = anisotropy;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function createBatteryLabelTexture(anisotropy: number): THREE.CanvasTexture {
+  const w = 512;
+  const h = 256;
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    const bg = ctx.createLinearGradient(0, 0, w, 0);
+    bg.addColorStop(0, '#1e3a8a');
+    bg.addColorStop(0.5, '#2563eb');
+    bg.addColorStop(1, '#1e3a8a');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, w, h);
+
+    // Metallic accent stripe
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.16)';
+    ctx.fillRect(0, 20, w, 8);
+    ctx.fillRect(0, h - 28, w, 8);
+
+    ctx.fillStyle = '#f8fafc';
+    ctx.font = 'bold 28px monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText('VOLTA SHIELD · 18650', w / 2, 108);
+
+    ctx.fillStyle = '#93c5fd';
+    ctx.font = 'bold 34px monospace';
+    ctx.fillText('1200 mAh  3.7V Li-Ion', w / 2, 158);
+
+    ctx.fillStyle = 'rgba(248, 250, 252, 0.72)';
+    ctx.font = 'bold 22px monospace';
+    ctx.fillText('+ POSITIVE                    - NEGATIVE', w / 2, 208);
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.anisotropy = anisotropy;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function createPcbTextures(anisotropy: number): {
+  map: THREE.CanvasTexture;
+  bumpMap: THREE.CanvasTexture;
+} {
+  const w = 256;
+  const h = 512;
+  const colorCanvas = document.createElement('canvas');
+  colorCanvas.width = w;
+  colorCanvas.height = h;
+  const cCtx = colorCanvas.getContext('2d');
+
+  const bumpCanvas = document.createElement('canvas');
+  bumpCanvas.width = w;
+  bumpCanvas.height = h;
+  const bCtx = bumpCanvas.getContext('2d');
+
+  if (cCtx && bCtx) {
+    cCtx.fillStyle = '#0f3d26';
+    cCtx.fillRect(0, 0, w, h);
+    bCtx.fillStyle = '#303030';
+    bCtx.fillRect(0, 0, w, h);
+
+    // Copper PCB traces
+    const drawTrace = (pts: [number, number][]) => {
+      cCtx.strokeStyle = '#1f7a4c';
+      cCtx.lineWidth = 6;
+      cCtx.beginPath();
+      pts.forEach(([x, y], idx) => (idx === 0 ? cCtx.moveTo(x, y) : cCtx.lineTo(x, y)));
+      cCtx.stroke();
+
+      bCtx.strokeStyle = '#d4d4d4';
+      bCtx.lineWidth = 6;
+      bCtx.beginPath();
+      pts.forEach(([x, y], idx) => (idx === 0 ? bCtx.moveTo(x, y) : bCtx.lineTo(x, y)));
+      bCtx.stroke();
+    };
+
+    drawTrace([[48, 40], [48, 175], [88, 215], [88, 420]]);
+    drawTrace([[208, 40], [208, 175], [168, 215], [168, 420]]);
+    drawTrace([[128, 60], [128, 460]]);
+    drawTrace([[48, 300], [128, 300], [208, 300]]);
+
+    // Gold vias & solder pads
+    const pads: [number, number][] = [
+      [48, 40],
+      [208, 40],
+      [88, 420],
+      [168, 420],
+      [48, 300],
+      [208, 300],
+      [128, 140],
+      [128, 360],
+    ];
+    pads.forEach(([px, py]) => {
+      cCtx.fillStyle = '#eab308';
+      cCtx.beginPath();
+      cCtx.arc(px, py, 10, 0, Math.PI * 2);
+      cCtx.fill();
+
+      bCtx.fillStyle = '#ffffff';
+      bCtx.beginPath();
+      bCtx.arc(px, py, 10, 0, Math.PI * 2);
+      bCtx.fill();
+    });
+
+    // Silkscreen marking
+    cCtx.fillStyle = 'rgba(241, 245, 249, 0.86)';
+    cCtx.font = 'bold 22px monospace';
+    cCtx.textAlign = 'center';
+    cCtx.fillText('HV-3000V', w / 2, 265);
+  }
+
+  const map = new THREE.CanvasTexture(colorCanvas);
+  map.anisotropy = anisotropy;
+  map.colorSpace = THREE.SRGBColorSpace;
+
+  const bumpMap = new THREE.CanvasTexture(bumpCanvas);
+  bumpMap.anisotropy = anisotropy;
+  bumpMap.colorSpace = THREE.NoColorSpace;
+
+  return { map, bumpMap };
+}
+
 export function initRacket3DModel(
   container: HTMLElement | null,
   initialOpts: {
@@ -374,6 +647,18 @@ export function initRacket3DModel(
   blueUvBackLight.position.set(0, 1.66, -0.28);
   scene.add(blueUvBackLight);
 
+  // Procedural PBR Surface Textures (Micro-bead matte shell, knurled grip, brushed steel, slate plinth, battery & PCB details)
+  const maxAniso = isSoftwareGl
+    ? 1
+    : Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  const microBeadTex = createMicroBeadTexture(maxAniso);
+  const knurlGripTex = createKnurledGripTexture(maxAniso);
+  const brushedMetalTex = createBrushedMetalTexture(maxAniso);
+  const frostedUvTex = createFrostedDiffuserTexture(maxAniso);
+  const plinthSlateTex = createPlinthSlateTexture(maxAniso);
+  const batteryLabelTex = createBatteryLabelTexture(maxAniso);
+  const pcbTextures = createPcbTextures(maxAniso);
+
   // Materials
   const initSpec = FINISH_SPECS[initialOpts.finish];
   const bodyMat = new THREE.MeshPhysicalMaterial({
@@ -382,57 +667,78 @@ export function initRacket3DModel(
     metalness: initSpec.bodyMetalness,
     clearcoat: initSpec.bodyClearcoat,
     clearcoatRoughness: 0.28,
+    bumpMap: microBeadTex,
+    bumpScale: 0.0026,
+    roughnessMap: microBeadTex,
   });
 
   const gripMat = new THREE.MeshStandardMaterial({
     color: initSpec.gripColor,
-    roughness: 0.86,
+    roughness: 0.88,
     metalness: 0.04,
+    bumpMap: knurlGripTex,
+    bumpScale: 0.01,
+    roughnessMap: knurlGripTex,
   });
 
   const dockMat = new THREE.MeshPhysicalMaterial({
     color: initSpec.dockColor,
-    roughness: 0.38,
+    roughness: 0.4,
     metalness: initSpec.bodyMetalness * 0.8,
     clearcoat: 0.18,
     clearcoatRoughness: 0.3,
+    bumpMap: microBeadTex,
+    bumpScale: 0.0024,
+    roughnessMap: microBeadTex,
   });
 
   const cableMat = new THREE.MeshStandardMaterial({
     color: initSpec.cableColor,
     roughness: 0.65,
     metalness: 0.04,
+    bumpMap: microBeadTex,
+    bumpScale: 0.0018,
   });
 
   const outerSteelMat = new THREE.MeshStandardMaterial({
     color: 0xcbd2dc,
-    roughness: 0.26,
+    roughness: 0.28,
     metalness: 0.9,
+    bumpMap: brushedMetalTex,
+    bumpScale: 0.0016,
+    roughnessMap: brushedMetalTex,
   });
 
   const coreSteelMat = new THREE.MeshStandardMaterial({
     color: 0xe2e8f0,
-    roughness: 0.18,
+    roughness: 0.2,
     metalness: 0.94,
     emissive: 0x2563eb,
     emissiveIntensity: 0,
+    bumpMap: brushedMetalTex,
+    bumpScale: 0.0014,
   });
 
-  // Balanced Cobalt-Blue UV Emitter Ring & Curved Lattice Light Guides
+  // Balanced Cobalt-Blue UV Emitter Ring & Frosted Polycarbonate Light Guides
   const uvRingMat = new THREE.MeshStandardMaterial({
     color: 0x93c5fd,
-    roughness: 0.22,
+    roughness: 0.26,
     metalness: 0.05,
     emissive: 0x2563eb,
     emissiveIntensity: initialOpts.uvMode ? 1.15 : 0.06,
+    bumpMap: frostedUvTex,
+    bumpScale: 0.002,
   });
 
   const uvTubeMat = new THREE.MeshStandardMaterial({
     color: 0xdbeafe,
-    roughness: 0.18,
+    roughness: 0.24,
     metalness: 0.05,
     emissive: 0x3b82f6,
     emissiveIntensity: initialOpts.uvMode ? 1.45 : 0.04,
+    bumpMap: frostedUvTex,
+    bumpScale: 0.0025,
+    roughnessMap: frostedUvTex,
   });
 
   const ledDotMat = new THREE.MeshStandardMaterial({
@@ -446,6 +752,8 @@ export function initRacket3DModel(
     color: 0x4b5563,
     roughness: 0.55,
     metalness: 0.2,
+    bumpMap: knurlGripTex,
+    bumpScale: 0.004,
   });
 
   const sparkMat = new THREE.MeshBasicMaterial({
@@ -454,36 +762,44 @@ export function initRacket3DModel(
     opacity: 0,
   });
 
-  // Internal Exploded Hardware Materials (Lithium Cell, High-Voltage PCB, Copper Coil, Gold Pins)
+  // Internal Exploded Hardware Materials (Printed 18650 Cell, Trace PCB, Wound Copper Coil, Gold Pins)
   const batteryWrapMat = new THREE.MeshPhysicalMaterial({
-    color: 0x1d4ed8,
+    map: batteryLabelTex,
     roughness: 0.28,
-    metalness: 0.45,
-    clearcoat: 0.35,
+    metalness: 0.35,
+    clearcoat: 0.4,
   });
 
   const pcbBoardMat = new THREE.MeshStandardMaterial({
-    color: 0x14532d,
-    roughness: 0.45,
-    metalness: 0.15,
+    map: pcbTextures.map,
+    bumpMap: pcbTextures.bumpMap,
+    bumpScale: 0.0035,
+    roughness: 0.42,
+    metalness: 0.22,
   });
 
   const copperMat = new THREE.MeshStandardMaterial({
     color: 0xd97706,
-    roughness: 0.24,
+    roughness: 0.26,
     metalness: 0.88,
+    bumpMap: frostedUvTex,
+    bumpScale: 0.0045,
   });
 
   const goldMat = new THREE.MeshStandardMaterial({
     color: 0xfbbf24,
     roughness: 0.2,
     metalness: 0.94,
+    bumpMap: brushedMetalTex,
+    bumpScale: 0.001,
   });
 
   const capacitorMat = new THREE.MeshStandardMaterial({
     color: 0x0f172a,
     roughness: 0.32,
     metalness: 0.25,
+    bumpMap: microBeadTex,
+    bumpScale: 0.002,
   });
 
   const guideRailMat = new THREE.MeshBasicMaterial({
@@ -493,6 +809,14 @@ export function initRacket3DModel(
   });
 
   const disposables: { dispose: () => void }[] = [
+    microBeadTex,
+    knurlGripTex,
+    brushedMetalTex,
+    frostedUvTex,
+    plinthSlateTex,
+    batteryLabelTex,
+    pcbTextures.map,
+    pcbTextures.bumpMap,
     bodyMat,
     gripMat,
     dockMat,
@@ -537,8 +861,11 @@ export function initRacket3DModel(
       : targetTheme === 'dark'
         ? 0x191f2d
         : 0xdbe1eb,
+    map: plinthSlateTex,
+    bumpMap: microBeadTex,
+    bumpScale: 0.002,
     roughness: 0.62,
-    metalness: 0.12,
+    metalness: 0.14,
   });
   const plinth = new THREE.Mesh(plinthGeo, plinthMat);
   plinth.position.y = -0.022;
